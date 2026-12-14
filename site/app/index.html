@@ -5961,7 +5961,7 @@ const BANK = (function(e){try{const P=">oVO^cd@ge#lJ'~wUTDiEY+LZx-K&hkt(/F0;G`N.
 let HIDQ=new Set();const CFG={c:null,bypass:false};try{const c=JSON.parse(localStorage.getItem("ns.cfg")||"null");if(c&&typeof c==="object"){CFG.c=c;HIDQ=new Set(c.hideQ||[])}}catch(e){}
 const featOn=k=>!CFG.c||!CFG.c.feat||CFG.c.feat[k]!==false;
 
-const APPV="6226402d1a1cc901fda2c6094cc54e8518b03afc34773e58abd022dff93cb883";
+const APPV="160bdcac08f4d0280fb00c55f86916da9f6130ad108fd619d103823bfcfe0f49";
 const CATS={
   MOC:{n:"Management of Care",lo:15,hi:21,w:18},
   SIC:{n:"Safety and Infection Prevention and Control",lo:10,hi:16,w:13},
@@ -31851,6 +31851,151 @@ table{border-collapse:collapse;width:100%;font:.86em/1.45 system-ui,sans-serif;m
   try { return { SRV: SRV } } catch (e) { return window.__vxsHost || null }
 })());
 /* </v28-book-js> */
+/* <v79-flow-js> */
+/* v79-flow-js (2026-12-14): fixes from the site-wide navigation check. Additive only: nothing above this block is edited,
+   and none of it runs inside Homestead (window.__vxNotHS is false there).
+
+   1. Signed-out visitors who follow a link into the app (Practice more questions, Start the exam, Start charting, a reminder,
+      a Study Party code) were sent to the public home page before the "create your free account" step could show: the
+      lean-site redirect on the landing screen fired first. Now a link that needs an account opens Create account directly, with the
+      existing note "You'll go straight there when you're done" (one step instead of a pop-up and then a page). Study Party and
+      TV links open without an account, as their own screens say. Only a visitor with nowhere to go is sent to the home page.
+   2. Signed in: the retired lamp home page no longer flashes at start, or shows after closing a screen opened from a direct
+      link (join code, review book) or for an address the app doesn't know. My Chart opens instead.
+   3. Phones: My Chart Home fits the screen (its tile tabs scroll sideways instead of stretching the page), and the Reports
+      table scrolls sideways instead of being cut off.
+   4. Phones: the first screen is always My Chart Home. Before, it was Home on a phone's first visit and My Patients on every
+      visit after that. Set HOME_FIRST to false to bring that back.
+   5. Back button: closes an open menu or pop-up, or returns to My Chart, instead of leaving the app. In an exam it asks the
+      exam's own End Exam question. Leaving still works from My Chart Home. The proctored rehearsal keeps its own Back handling.
+   6. Menu links that pointed at retired public pages go straight to the current page.
+
+   Insert INSIDE the app's main IIFE directly after the closing v28-book-js marker and before `applyPrefs();applyFont();`
+   (app-patches/flow79-apply.js). Uses the IIFE bindings SRV, app, view, band, esc, renderHome, renderSignup, renderSignin, gateWall,
+   GATE_VERB, srvGo, sClose and procOn at run time only. How it was tested: app-patches/README.md. */
+if (window.__vxNotHS !== false && SRV.on) {
+  const HOME_FIRST = true;
+  const HOME = "/?l=1";
+  const hk = () => (location.hash || "").slice(1);
+  const hinted = () => { try { return localStorage.getItem("nclexsim.hint.acct") === "1" } catch (e) { return false } };
+  const wait = cls => { app.innerHTML = `<div class="page ${cls}" aria-busy="true">${band()}<main class="wrap"><p class="note" style="padding:32px 0">Loading…</p></main></div>` };
+  /* destinations that either work without an account (Study Party, TV) or lead to sign-in or sign-up by themselves */
+  const HOLD = k => /^(?:practice\/[A-Za-z]+|start\/(?:exam|quick|testday)|megacode|rounds|ehr(?:\/[a-z0-9\/]*)?|progress|qotd|tv\/?|join(?:\/\d{6})?\/?|mfa\/[A-Za-z0-9_-]{20,64})$/.test(k);
+  const H0 = hk();                                  /* where this visit asked to go */
+  const MFA0 = /^mfa\//.test(H0);                   /* a two-step code prompt is on its way (school sign-in, LMS launch) */
+  let pend = HOLD(H0);                              /* a signed-out destination is still being worked out */
+  const tvUp = () => { const t = document.getElementById("vxtv"); return !!(t && !t.hidden) };
+
+  /* "Why it's free" lives on the public home page (old links pointed here). The l=1 check stops a loop with the home page. */
+  let leaving = false;                              /* on the way to another page: draw nothing and leave view off "home", so no later redirect wins the race */
+  if (hk() === "free" && !/[?&]l=1(?:&|$)/.test(location.search)) { leaving = true; view = "v79wait"; try { location.replace(HOME + "#free") } catch (e) { leaving = false; view = "home" } }
+
+  /* ---- 1. signed out: keep the destination ---- */
+  { const _gw = gateWall;
+    gateWall = function (kind, resume) {
+      if (SRV.me) return _gw.apply(this, arguments);
+      SRV.next = resume || null; SRV.gateMsg = GATE_VERB[kind] || "start practicing"; pend = false;
+      try { sClose() } catch (e) { }
+      srvGo("signup"); return false } }
+  /* the sign-up and sign-in screens were redesigned after the "you'll go straight there" note was written, and it stopped
+     showing on them: put it back */
+  { const note = signup => { try {
+        if (SRV.me || !SRV.gateMsg) return; const f = document.querySelector(`#app form[data-form="${signup ? "signup" : "signin"}"]`); if (!f || document.querySelector("#app .gnote")) return;
+        f.insertAdjacentHTML("beforebegin", `<p class="abox ok gnote" style="margin:0 0 12px">${signup ? "Create your free account" : "Sign in"} to ${esc(SRV.gateMsg)}.${SRV.next ? " You'll go straight there when you're done." : ""}</p>`) } catch (e) { } };
+    const _su = renderSignup; renderSignup = function () { pend = false; const r = _su.apply(this, arguments); note(true); return r };
+    const _si = renderSignin; renderSignin = function () { pend = false; const r = _si.apply(this, arguments); note(false); return r } }
+  /* renderLanding is private to the landing block, so the hold happens one step earlier, in renderHome. The hold and wait
+     pages use their own view name: the landing block only redirects while view is "home" or "landing". */
+  const exposed = () => {
+    if (!document.querySelector("#app .v79-wait, #app .v79-hold")) return false;
+    const e = document.elementFromPoint(Math.floor(innerWidth / 2), Math.floor(innerHeight / 2));
+    return !e || e === document.documentElement || e === document.body || app.contains(e) };
+  /* Signed out and holding: once the answer is in and nothing has taken over (no sign-up page, no Study Party screen, no
+     two-step prompt), stop waiting. A two-step prompt gets longer, and falls back to Sign in instead of the home page. */
+  let watching = 0, since = 0;
+  const watch = () => {
+    if (watching) return; watching = 1;
+    const tick = () => {
+      if (SRV.me || !document.querySelector("#app .v79-hold")) { watching = 0; return }
+      if (SRV.loaded) { since = since || Date.now(); if (exposed() && Date.now() - since > (MFA0 ? 12000 : 3000)) { location.replace(MFA0 ? "/app#signin" : HOME); return } }
+      setTimeout(tick, 1000) };
+    setTimeout(tick, 1000) };
+
+  /* ---- 2. signed in: My Chart, never the retired lamp home ---- */
+  { const _rh = renderHome;
+    renderHome = function () {
+      if (leaving) return;
+      if (!SRV.loaded && hinted()) { view = "v79wait"; wait("v79-wait"); return }          /* probably signed in: wait for the answer */
+      if (!SRV.me && (pend || HOLD(hk()))) { view = "v79wait"; wait("v79-hold"); watch(); return }   /* signed out, with somewhere to go */
+      return _rh.apply(this, arguments) } }
+  /* a remembered sign-in that has ended: hold for the destination if there is one, otherwise the home page */
+  SRV.ready.then(() => { if (SRV.me || !document.querySelector("#app .v79-wait")) return; if (pend) renderHome(); else if (!/^(?:signin|signup|forgot|recover|setup|reset=)/.test(hk())) location.replace(HOME) });
+  const settle = () => {
+    if (!SRV.loaded || !SRV.me || view === "exam" || !exposed()) return;
+    if (location.hash === "#progress") { try { window.__nsProgRender && window.__nsProgRender() } catch (e) { } }
+    else location.replace(location.pathname + location.search + "#progress") };
+  SRV.ready.then(() => setTimeout(settle, 2500));
+  window.addEventListener("hashchange", () => setTimeout(settle, 250));
+  document.addEventListener("click", e => {
+    const x = e.target && e.target.closest && e.target.closest('#vxtv [data-tv="exit"]');
+    setTimeout(() => { if (x && SRV.loaded && !SRV.me) { location.replace(HOME); return } settle() }, x ? 0 : 300) });
+
+  /* ---- 3. phones: nothing wider than the screen ---- */
+  { const st = document.createElement("style"); st.id = "v79-flow-css";
+    st.textContent = "@media (max-width:860px){#c2 .v25h{grid-template-columns:minmax(0,1fr)}#c2 .v25h>*{min-width:0}#c2 .c2rep{overflow-x:auto;-webkit-overflow-scrolling:touch}}";
+    document.head.appendChild(st) }
+
+  /* ---- 4. phones open on My Chart Home every time ---- */
+  if (HOME_FIRST) window.__vxRoverDone = 1;
+
+  /* ---- 5. Back closes what is open, or returns to My Chart, instead of leaving the app ----
+     The entry the app starts on is marked as its floor and a working entry is added above it. Back from the working entry lands
+     on the floor; from there the handler either leaves (My Chart Home, nothing open) or puts the working entry back and does
+     what the screen's own Close, Exit or Home control would do. Screens that have their own address (EHR, account, navigator)
+     are untouched: Back already walks through those. */
+  { const B = { cur: location.href };
+    const mark = () => { B.cur = location.href };
+    ["pushState", "replaceState"].forEach(fn => { const o = history[fn]; history[fn] = function () { const r = o.apply(this, arguments); mark(); return r } });
+    window.addEventListener("hashchange", mark);
+    const top = url => { try { history.pushState({ vx79: "top" }, "", url || location.href) } catch (e) { } };
+    const onFloor = () => { try { const s = history.state; return !!(s && s.vx79 === "floor") } catch (e) { return false } };
+    const arm = () => { try { if (!SRV.me || view === "exam") return; const s = history.state; if (s && s.vx79 === "top") return; if (!onFloor()) history.replaceState({ vx79: "floor" }, ""); top() } catch (e) { } };
+    /* what closes the layer on top of the page, if there is one */
+    const closer = () => {
+      try { const L = window.__vxLaunch; if (L && L.isOpen && L.isOpen()) return () => L.close() } catch (e) { }
+      if (document.querySelector(".smod-bg")) return () => sClose();
+      if (tvUp()) { const x = document.querySelector('#vxtv [data-tv="exit"]'); return () => { if (x) x.click() } }   /* a live room stays open */
+      const e = document.elementFromPoint(Math.floor(innerWidth / 2), Math.floor(innerHeight / 2));
+      if (e && e !== document.body && e !== document.documentElement && !app.contains(e)) {   /* learning modules, video library, review book, side sheets */
+        let root = e; while (root.parentElement && root.parentElement !== document.body) root = root.parentElement;
+        const x = [...root.querySelectorAll("button,[role=button],a")].find(b => b.offsetParent !== null && /^(close|exit|done|back)\b/i.test((b.getAttribute("aria-label") || b.title || b.textContent || "").trim()));
+        return () => { if (x) x.click() } }
+      return null };
+    window.addEventListener("popstate", e => {
+      const s = e.state; if (!s || s.vx79 !== "floor" || !SRV.me) return;
+      const was = B.cur; mark();
+      try { if (typeof procOn === "function" && procOn()) return } catch (x) { }   /* the proctored rehearsal handles Back itself */
+      const close = closer();
+      const c2 = document.getElementById("c2"), chart = !!(c2 && app.contains(c2) && c2.offsetParent !== null);
+      const homeTab = chart ? c2.querySelector('[data-c2tab="summary"]') : null;
+      if (!close && view !== "exam" && chart && (!homeTab || homeTab.getAttribute("aria-selected") === "true")) { history.back(); return }   /* My Chart Home, nothing open: leave, as asked */
+      top(was);                                                                    /* back on the screen we were on, at its own address */
+      if (close) { close(); return }
+      if (view === "exam") { const x = app.querySelector('[data-act="end"]'); if (x) x.click(); return }   /* the exam's own End Exam question */
+      if (chart) { homeTab.click(); return }
+      if (location.hash === "#progress") { try { renderHome() } catch (x) { } }
+      else location.replace(location.pathname + location.search + "#progress") });
+    document.addEventListener("click", () => { if (onFloor() && SRV.me && view !== "exam") top() }, true);   /* after a Back that had nowhere to go */
+    SRV.ready.then(() => setTimeout(arm, 1200)) }
+
+  /* ---- 6. retired public pages: go straight to the page that replaced them ---- */
+  { const MOVED = { "/nclex-at-home": "/free-nclex-practice-exam#test-day", "/clinical-instructor-tools": "/for-nursing-schools#instructors", "/nursing-lms-integration": "/for-nursing-schools#lms" };
+    try { const g = window.__vxLaunch && window.__vxLaunch.get && window.__vxLaunch.get("g-home"); if (g && g.href === "/nclex-at-home") g.href = MOVED["/nclex-at-home"] } catch (e) { }
+    document.addEventListener("click", e => { const a = e.target && e.target.closest && e.target.closest("a[href]"); if (!a) return; const h = a.getAttribute("href"); if (MOVED[h]) a.setAttribute("href", MOVED[h]) }, true) }
+
+  window.__vx79 = { version: "v79", homeFirst: HOME_FIRST };
+}
+/* </v79-flow-js> */
 applyPrefs();applyFont();
 renderHome();
 route();
