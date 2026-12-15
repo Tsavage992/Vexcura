@@ -5961,7 +5961,7 @@ const BANK = (function(e){try{const P=">oVO^cd@ge#lJ'~wUTDiEY+LZx-K&hkt(/F0;G`N.
 let HIDQ=new Set();const CFG={c:null,bypass:false};try{const c=JSON.parse(localStorage.getItem("ns.cfg")||"null");if(c&&typeof c==="object"){CFG.c=c;HIDQ=new Set(c.hideQ||[])}}catch(e){}
 const featOn=k=>!CFG.c||!CFG.c.feat||CFG.c.feat[k]!==false;
 
-const APPV="160bdcac08f4d0280fb00c55f86916da9f6130ad108fd619d103823bfcfe0f49";
+const APPV="7272b698b7cac13f07af2493188750bf3798b1f8d784374fb2cabe190a9bced4";
 const CATS={
   MOC:{n:"Management of Care",lo:15,hi:21,w:18},
   SIC:{n:"Safety and Infection Prevention and Control",lo:10,hi:16,w:13},
@@ -31996,6 +31996,375 @@ if (window.__vxNotHS !== false && SRV.on) {
   window.__vx79 = { version: "v79", homeFirst: HOME_FIRST };
 }
 /* </v79-flow-js> */
+/* <v80-ask-js> */
+/* v80-ask-js (2026-12-15). Additive only: nothing in the app is edited.
+   A. "Ask Vexcura". The My Chart search bar (#wsq) now opens one search surface that does everything the home page
+      Ask bar does (a cited AI answer from POST /api/ask/ai with follow-ups, lab and question cards from /ask-index.json,
+      the practice-case builder, voice) plus what only the signed-in app can do: a practice set on the searched topic
+      from the app's own bank, Go to (window.__vxLaunch.find), videos (window.__vxVids35), trusted-source links
+      (GET /api/find) and recent searches (this device only, never synced).
+   B. Video library. A list of trusted video sources, each with its own search for the student's words, shown in Ask
+      and added under the grid of the v50 video library overlay, so a search never ends on "No videos match".
+   Uses from the app scope: esc, SRV, view, app, CATS, featOn, practicePool, runPractice, startDrill, shuffle, store, K. The
+   owner's feature switches are honored (videos, find, drills, ehr). Does nothing inside Homestead (window.__vxNotHS is false there) or without the server.
+   Tests: app-patches/tests-v80 (README there). */
+if (window.__vxNotHS !== false && SRV.on) {
+  const E = s => esc(String(s == null ? "" : s));
+  const API = "/" + "api/";   /* written in two pieces on purpose: Homestead rewrites every quoted API path in the app file, and this block (which never runs there) should give it nothing to match */
+  const on = k => { try { return typeof featOn !== "function" || featOn(k) } catch (e) { return true } };   /* the owner's feature switches */
+  const IC = {
+    ask: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    x: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+    ext: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H6v11h11v-5"/></svg>',
+    go: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+  };
+
+  /* ---------------- words: the same rules as the home page Ask bar ---------------- */
+  const SYN = { k: "potassium", na: "sodium", ca: "calcium", mg: "magnesium", cl: "chloride", abg: "abg arterial", abgs: "abg arterial", bp: "blood pressure", ngn: "next generation", nextgen: "next generation", gen: "generation", med: "medication", meds: "medication", dka: "diabetic ketoacidosis", mi: "myocardial infarction", chf: "heart failure", uap: "assistive personnel", prioritize: "prioritization", prioritise: "prioritization", priority: "prioritization", first: "prioritization", delegate: "delegation", antidote: "antidote reversal", reverse: "reversal", hgb: "hemoglobin", hct: "hematocrit", wbc: "white blood cells", plt: "platelets", inr: "inr warfarin", ptt: "aptt heparin", sata: "select all that apply", cat: "adaptive", test: "exam", dosage: "dosage calculation", calc: "calculation", math: "calculation", ekg: "ecg telemetry rhythm", ecg: "ekg telemetry rhythm", sepsis: "sepsis shock", lasix: "furosemide", coumadin: "warfarin" };
+  const REPL = { first: 1, priority: 1, prioritize: 1, prioritise: 1 };
+  const STOP = new Set("a an the is are of for to in on and or what how do i my me you your does can which who when why with about at be should nurse nursing nclex rn level levels normal see read get whats what's vs versus tell explain show give find video videos question questions practice".split(" "));
+  const norm = s => " " + String(s == null ? "" : s).toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9.+-]+/g, " ") + " ";
+  const stem = w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w;
+  function terms(s) { const o = [], seen = {}; norm(s).trim().split(/\s+/).forEach(w => { if (!w || STOP.has(w) || seen[w]) return; seen[w] = 1; o.push((SYN[w] ? (REPL[w] ? SYN[w] : SYN[w] + " " + w) : w).split(" ").filter(Boolean)) }); return o }
+  function has(h, w) { if (h.indexOf(" " + w + " ") >= 0 || h.indexOf(" " + w + "s ") >= 0 || h.indexOf(" " + w + "es ") >= 0 || (w.length > 3 && /s$/.test(w) && h.indexOf(" " + w.slice(0, -1) + " ") >= 0)) return 2; const s = stem(w); return s.length >= 3 && h.indexOf(" " + s) >= 0 ? 1 : 0 }
+  const FILLER = new Set("sign signs symptom symptoms treatment treatments cause causes care management type types effect effects side client clients patient patients action actions intervention interventions teaching risk factor factors complication complications assessment finding findings diagnosis".split(" "));
+  const topic = s => { const G = terms(s), T = G.filter(g => !FILLER.has(g[g.length - 1])); return T.length ? T : G };   /* the words that name the topic */
+  const plain = s => topic(s).map(g => g[g.length - 1]).join(" ");                    /* those words, in the student's order */
+  const QW = ["what", "how", "why", "when", "where", "who", "is", "are", "does", "should", "can", "which"];
+  const ABBR = /\b(abg|abgs|ekg|ecg|dka|hhs|chf|copd|uti|dvt|pe|mi|aki|ckd|icp|ngn|iv|bp|inr|ptt|bnp|tb|hiv|sata|ppe|cpr|acls)\b/g;
+  const show = q => { const raw = String(q || "").trim().replace(/[?.!]+$/, ""); const first = norm(raw).trim().split(" ")[0]; return (QW.indexOf(first) >= 0 || raw.length > 42 || !terms(raw).length ? plain(raw).replace(ABBR, m => m.toUpperCase()) : raw) || raw };
+  const GENERIC = new Set("stage stages toxicity overdose pressure injury failure disease disorder syndrome acute chronic medication medications drug drugs".split(" "));   /* too broad to look up alone */
+  function isCase(s) { const t = " " + String(s).toLowerCase().replace(/[?.!]+/g, " ") + " "; if (QW.indexOf(t.trim().split(" ")[0]) >= 0) return false; return ["case stud", "case scenario", "unfolding case", "patient case", "practice case", "clinical scenario", " case "].some(k => t.indexOf(k) >= 0) && [" on ", " about ", " for ", " of ", " with ", ":"].some(k => t.indexOf(k) >= 0) }
+  const safeU = u => { u = String(u || ""); return /^https:\/\//.test(u) || /^\/[^/]/.test(u) || u === "/" ? u : "#" };
+  const hostOf = u => { try { return new URL(u, location.href).hostname.replace(/^www\./, "") } catch (e) { return "" } };
+
+  /* ---------------- Vexcura's own answers (the public index the home page uses) ---------------- */
+  let IX = null, IXP = null;
+  function loadIX() { if (IXP) return IXP; IXP = fetch("/ask-index.json", { credentials: "same-origin" }).then(r => r.ok ? r.json() : []).then(j => { IX = (Array.isArray(j) ? j : []).map(d => { d._t = norm(d.t); d._x = norm((d.x || "") + " " + (d.p || "")); return d }); return IX }).catch(() => { IX = []; IXP = null; return IX }); return IXP }
+  function searchIX(s) { const G = topic(s); if (!G.length || !IX) return []; const r = [];
+    IX.forEach(d => { let sc = 0, m = 0, ex = 0; G.forEach(g => { let best = 0, hit = 0; g.forEach((w, j) => { const a = has(d._t, w), b = has(d._x, w); if (a || b) hit = 1; if (a === 2 && j === g.length - 1) ex = 1; best = Math.max(best, (a * 3 + b) * (j === g.length - 1 ? 1.5 : 1)) }); m += hit; sc += best });
+      if (!m || m < Math.ceil(G.length * 0.5)) return; if (d.k === "lab" && ex) sc += 6; if (d.k === "page") sc += 1; if (d.k === "q") sc -= 0.5; sc = sc * (m / G.length) * (m / G.length); r.push([sc, d, ex, m]) });
+    r.sort((a, b) => b[0] - a[0]); return r.slice(0, 12).map(x => Object.assign({ _ex: x[2], _m: x[3], _n: G.length }, x[1])) }
+
+  /* ---------------- the app's own question bank: a practice set on the searched topic ---------------- */
+  const BN = new Map();
+  function bankFind(s) { const G0 = topic(s); if (!G0.length || typeof practicePool !== "function") return { all: [], strict: false, cat: "" };
+    const scan = G => { const rows = [];
+      for (const it of practicePool()) { let n = BN.get(it.id); if (!n) { n = { q: norm(it.q), x: norm((Array.isArray(it.o) ? it.o.join(" ") : "") + " " + (it.r || "")) }; BN.set(it.id, n) }
+        let m = 0, sc = 0; for (const g of G) { let best = 0; for (const w of g) { const a = has(n.q, w), b = has(n.x, w); best = Math.max(best, a * 3 + b) } if (best) m++; sc += best }
+        if (m) rows.push({ id: it.id, c: it.c, m, sc }) } return rows };
+    let rows = scan(G0), strict = true, L = rows.filter(r => r.m === G0.length);
+    if (L.length < 3 && G0.length > 1) {                      /* too few with every word: allow one miss on long searches, then drop the broad words */
+      const need = Math.ceil(G0.length * 0.6), R = rows.filter(r => r.m >= need); if (R.length >= 3 && R.length > L.length) { L = R; strict = false }
+      else { const G1 = G0.filter(g => !GENERIC.has(g[g.length - 1])); if (G1.length && G1.length < G0.length) { const R1 = scan(G1).filter(r => r.m === G1.length); if (R1.length >= 3) { L = R1; strict = false } } } }
+    if (L.length < 3) return { all: [], strict, cat: "" };
+    L.sort((a, b) => b.m - a.m || b.sc - a.sc);
+    const by = {}; L.forEach(r => { by[r.c] = (by[r.c] || 0) + 1 }); const top = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
+    return { all: L.map(r => r.id), strict, cat: top && CATS[top] && by[top] >= 4 && by[top] / L.length >= 0.5 ? top : "" } }
+  function startSet(q) { const F = bankFind(q); if (!F.all.length) return false; let seen = {}; try { seen = store.get(K.seen, {}) } catch (e) { }
+    const head = F.all.slice(0, 30), ids = (typeof shuffle === "function" ? shuffle(head.slice()) : head.slice()).sort((a, b) => (seen[a] || 0) - (seen[b] || 0)).slice(0, 10);
+    close(); unhash(); try { runPractice({ mode: "find", title: "Practice: " + show(q), ids, again: 'data-vxa-set="' + E(q) + '"', againL: "More on this topic" }) } catch (e) { return false } return true }
+  function unhash() { if (location.hash === "#progress") { try { history.replaceState(null, "", location.pathname + location.search) } catch (e) { } } }
+
+  /* ---------------- trusted video sources (each line checked on YouTube on 2026-12-15) ---------------- */
+  /*VSOURCES*/const VSO = [
+    /* name, YouTube handle, kind, who they are (from the channel's own description), channel id */
+    ["RegisteredNurseRN", "@RegisteredNurseRN", "edu", "Nurse educator (RN): NCLEX reviews and skills", "UCPyMN8DzkFl2__xnTEiGZ1w"],
+    ["Level Up RN", "@LevelUpRN", "edu", "Nurse educators: nursing school and NCLEX topics", "UCSlJ8BB17Ex9s4mrg7DEYCw"],
+    ["ICU Advantage", "@ICUAdvantage", "edu", "Critical care RN: ICU concepts explained", "UC5ADeLt8ckSBvfz0C47qbGQ"],
+    ["Ninja Nerd", "@NinjaNerdOfficial", "edu", "Whiteboard lectures on physiology and clinical medicine", "UC6QYFutt9cluQ3uSM963_KQ"],
+    ["Armando Hasudungan", "@armandohasudungan", "edu", "Physician: hand-drawn explanations of physiology and disease", "UCesNt4_Z-Pm41RzpAClfVcg"],
+    ["Strong Medicine", "@StrongMed", "edu", "Eric Strong, hospitalist and clinical professor at Stanford", "UCFq5vPnNRNNNysLrktz4aSw"],
+    ["MedCram", "@Medcram", "edu", "Medical lectures for clinicians, nurses and students", "UCG-iSMVtWbbwDDXgXXypARQ"],
+    ["Zero To Finals", "@ZeroToFinals", "edu", "Conditions explained for students of the health professions", "UCwZEjeak8ychtv2Unng5W2A"],
+    ["Dr Matt & Dr Mike", "@DrMattDrMike", "edu", "University educators (PhD): anatomy and physiology", "UCH6Oc4MAJzzmK0SM805ZnjQ"],
+    ["Geeky Medics", "@geekymedics", "edu", "Clinical skills and assessment guides", "UCkjnrEHQ8bQQmlfNdAQC_5w"],
+    ["Osmosis from Elsevier", "@osmosis", "pub", "Medical education publisher", "UCNI0qOojpkhsUtaQ4_2NUhQ"],
+    ["Khan Academy Medicine", "@khanacademymedicine", "pub", "Nonprofit: medicine videos presented by Rishi Desai, MD", "UCJayvjGvKEblkA3KYK1BQQw"],
+    ["NCSBN", "@NCSBNofficial", "body", "Writes and owns the NCLEX", "UCOBnG5uXUMedTu9pkDU6edg"],
+    ["American Heart Association", "@American_Heart", "body", "Heart and stroke nonprofit", "UCLiWQk8JzhNRcNiDKk4dpaw"],
+    ["CDC", "@CDC", "gov", "U.S. public health agency", "UCiMg06DjcUk5FRiM3g5sqoQ"],
+    ["World Health Organization", "@who", "gov", "Global public health agency", "UC07-dOwgza1IguKA86jqxNA"],
+    ["Mayo Clinic", "@MayoClinic", "school", "Nonprofit academic medical center", "UC8fQzKHIhSoZeSq3bwQx4mw"],
+    ["Cleveland Clinic", "@ClevelandClinic", "school", "Nonprofit academic medical center", "UCxyiSz4m161Z6frOsFxJpgw"],
+    ["Johns Hopkins Medicine", "@JohnsHopkinsMedicine", "school", "Academic medical center", "UCATNzbTbfeoMhNonZGZmrhA"]
+  ];/*END-VSOURCES*/
+  const VKIND = { edu: "Nurse and clinician educators", pub: "Medical education publishers", body: "Exam owner and professional bodies", gov: "Public health agencies", school: "Hospitals and medical schools" };
+  const vUrl = (s, q) => { const t = plain(q) || String(q || "").trim(); return "https://www.youtube.com/" + s[1] + (t ? "/search?query=" + encodeURIComponent(t) : "/videos") };
+  function vsHTML(q, max) { if (!VSO.length) return ""; const t = plain(q) || String(q || "").trim(); let h = "", n = 0;
+    for (const k of Object.keys(VKIND)) { const L = VSO.filter(s => s[2] === k); if (!L.length) continue; const first = n + 1, off = max && first > max ? ' hidden' : "", cls = max && first > max ? " vxa-more" : "";
+      h += `<h5 class="vxa-vk${cls}"${off}>${E(VKIND[k])}</h5><ul class="vxa-vl${cls}"${off}>` + L.map(s => { n++; return `<li${max && n > max ? ' class="vxa-more" hidden' : ""}><a href="${E(vUrl(s, q))}" target="_blank" rel="noopener noreferrer"><b>${E(s[0])}</b><small>${E(s[3])}</small><span>${t ? "See its videos on “" + E(show(q)) + "”" : "See its videos"} ${IC.ext}</span></a></li>` }).join("") + "</ul>" }
+    if (max && n > max) h += `<p><button type="button" class="vxa-lk" data-vxa="vsmore">Show all ${n} sources</button></p>`;
+    return h + `<p class="vxa-fine">These open on YouTube, on each source’s own channel. Vexcura doesn’t own or control those videos and isn’t affiliated with the sources. If a video conflicts with a current guideline or your instructor, follow those.</p>` }
+  function vidFind(q) { const V = window.__vxVids35; if (!V || !Array.isArray(V.VIDS)) return []; const G = topic(q); if (!G.length) return [];
+    const r = []; V.VIDS.forEach(v => { const t = norm(v[1]), x = norm((v[5] || "") + " " + (v[4] || "")); let m = 0, sc = 0; for (const g of G) { let best = 0; for (const w of g) best = Math.max(best, has(t, w) * 3 + has(x, w)); if (best) m++; sc += best } if (m === G.length || (G.length > 2 && m >= G.length - 1)) r.push([sc * m, v]) });
+    r.sort((a, b) => b[0] - a[0]); return r.slice(0, 6).map(x => x[1]) }
+
+  /* ---------------- recent searches: this device only ---------------- */
+  const RK = "vx.ask.recent";
+  const recent = () => { try { const a = JSON.parse(localStorage.getItem(RK) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 8) : [] } catch (e) { return [] } };
+  const remember = q => { try { const a = recent().filter(x => x.toLowerCase() !== q.toLowerCase()); a.unshift(q); localStorage.setItem(RK, JSON.stringify(a.slice(0, 8))) } catch (e) { } };
+
+  /* ---------------- the surface ---------------- */
+  const S = { q: "", seq: 0, cs: null, rec: null };
+  const root = () => document.querySelector(".vxa-bg");
+  const out = () => document.getElementById("vxa-out");
+  function close() { const r = root(); if (!r) return; S.seq++; try { if (S.rec) S.rec.stop() } catch (e) { } r.remove(); document.documentElement.style.overflow = ""; document.removeEventListener("keydown", onKey, true) }
+  function onKey(e) { if (e.key !== "Escape" || !root()) return; if (document.querySelector(".smod-bg,.vidx-bg")) return; e.preventDefault(); e.stopPropagation(); close() }
+  const TRY = ["Antidote for heparin", "Normal potassium level", "How do I read an ABG?", "Which client do I see first?", "Build me a case study on sepsis"];
+  function startHTML() { const R = recent();
+    return `<div class="vxa-start"><p class="vxa-lead">Ask a question or type a topic. You get an answer with its sources, then practice, videos and trusted sites on the same page.</p>
+      <p class="vxa-chips"><span>Try:</span>${TRY.map(t => `<button type="button" class="vxa-chip" data-vxa-q="${E(t)}">${E(t)}</button>`).join("")}</p>
+      ${R.length ? `<p class="vxa-chips"><span>Recent:</span>${R.map(t => `<button type="button" class="vxa-chip" data-vxa-q="${E(t)}">${E(t)}</button>`).join("")}<button type="button" class="vxa-lk" data-vxa="clear">Clear</button></p>` : ""}</div>` }
+  function open(q) { if (!SRV.me || view === "exam") return; close();
+    const bg = document.createElement("div"); bg.className = "vxa-bg";
+    bg.innerHTML = `<div class="vxa" role="dialog" aria-modal="true" aria-label="Ask Vexcura">
+      <div class="vxa-hd"><h2>Ask Vexcura</h2><button type="button" class="vxa-x" data-vxa="close" aria-label="Close">${IC.x}<span>Close</span></button></div>
+      <form class="vxa-f" data-vxa-form role="search"><span class="vxa-fi">${IC.ask}</span><input id="vxaq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ask a question or search a topic" aria-label="Ask a question or search a topic" maxlength="160"><button type="button" class="vxa-mic" data-vxa="mic" aria-label="Ask with your voice" hidden>${IC.mic}</button><button type="submit" class="vxa-go">Ask</button></form>
+      <div id="vxa-out" aria-live="polite">${startHTML()}</div></div>`;
+    document.body.appendChild(bg); document.documentElement.style.overflow = "hidden"; document.addEventListener("keydown", onKey, true);
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (SR) bg.querySelector(".vxa-mic").hidden = false;
+    const i = document.getElementById("vxaq"); q = String(q || "").trim(); if (q) { i.value = q; run(q) } else { try { i.focus() } catch (e) { } } loadIX() }
+
+  function sec(id, title, body, cls) { return `<section class="vxa-s${cls ? " " + cls : ""}" id="${id}">${title ? `<h3>${title}</h3>` : ""}${body}</section>` }
+  const AILAB = `<p class="vxa-fine">AI-generated from Vexcura’s cited pages, NIH sources (MedlinePlus, StatPearls, PubMed guideline abstracts) and FDA drug labels. It can be wrong: check the sources before you rely on it. Not medical advice. Vexcura isn’t affiliated with or endorsed by NIH or the FDA.</p>`;
+  const aLink = (x, cls) => `<a href="${E(safeU(x.u))}" target="_blank" rel="noopener${x.ext ? " noreferrer" : ""}"${cls ? ` class="${cls}"` : ""}>${E(x.t)}${x.ext ? " " + IC.ext : ""}</a>`;
+
+  function run(q, cx) { q = String(q || "").trim().slice(0, 160); const o = out(); if (!o) return; if (q.length < 2) { o.innerHTML = startHTML(); return }
+    S.q = q; const my = ++S.seq; remember(q); const i = document.getElementById("vxaq"); if (i && i.value !== q) i.value = q;
+    if (isCase(q)) { o.innerHTML = sec("vxa-ai", "", `<p class="vxa-k">Vexcura AI · Practice case</p><p class="vxa-wait">Building your practice case from Vexcura’s sources and checking it. This takes about 30 seconds<i>.</i><i>.</i><i>.</i></p>`, "vxa-card"); aiCase(q, my); return }
+    o.innerHTML = sec("vxa-ai", "", `<p class="vxa-k">Vexcura AI</p><p class="vxa-wait">Reading Vexcura’s sources<i>.</i><i>.</i><i>.</i></p>`, "vxa-card") + `<div id="vxa-local"></div>` + (on("find") ? sec("vxa-src", "Trusted sources", `<p class="vxa-note">Searching NIH, CDC, FDA, StatPearls and more…</p>`) : "");
+    o.scrollTop = 0; const box = root(); if (box) box.scrollTop = 0;
+    loadIX().then(() => { if (my === S.seq) local(q) });
+    ai(q, cx, my); if (on("find")) sources(q, my) }
+
+  /* everything that needs no waiting: Vexcura's own answer, practice, Go to, videos */
+  function local(q) { const el = document.getElementById("vxa-local"); if (!el) return; let h = "";
+    const R = searchIX(q).filter(d => d._m >= (d._n <= 3 ? d._n : d._n - 1)).slice(0, 7), top = R[0];
+    if (top && top.k === "lab") h += sec("vxa-lab", "", `<p class="vxa-k">From NCLEX lab values</p><h4>${E(top.t)}: ${E(top.a)}</h4><p>${E(top.r || "")}</p><p class="vxa-fine">Typical adult range; follow your lab’s reference range. <a href="${E(safeU(top.u))}" target="_blank" rel="noopener">All lab values</a></p>`, "vxa-card");
+    else if (top && top.k === "q") h += sec("vxa-lab", "", `<p class="vxa-k">From a Vexcura practice question · ${E(top.c || "")}</p><h4>${E(top.t)}</h4><p class="vxa-ans">${E(top.a)}</p><p>${E(top.r || "")}</p>${top.s ? `<p class="vxa-fine">Source: ${E(top.s)}</p>` : ""}`, "vxa-card");
+    /* practice from the app's own bank */
+    const F = on("drills") ? bankFind(q) : { all: [], strict: false, cat: "" }; let pr = "";
+    if (F.all.length) pr += `<div class="vxa-row"><div><b>${F.all.length > 10 ? "10 of " + F.all.length : F.all.length} practice questions ${F.strict ? "on" : "related to"} “${E(show(q))}”</b><small>From your question bank, ones you haven’t seen first. Rationale after each.</small></div><button type="button" class="btn2" data-vxa-set="${E(q)}">Start</button></div>`;
+    if (F.cat) pr += `<div class="vxa-row"><div><b>Topic drill: ${E(CATS[F.cat].n)}</b><small>10 questions from the NCLEX category most of these fall under.</small></div><button type="button" class="btn2 sec2" data-vxa-drill="${E(F.cat)}">Start</button></div>`;
+    /* Go to: every matching place in the app */
+    let G = []; try { const L = window.__vxLaunch; if (L && L.find) { const ok = x => !/^lib:video:|^vidx$/.test(x.id), look = t => t ? L.find(t).filter(ok) : [];
+      G = look(q); if (!G.length) G = look(plain(q));
+      if (!G.length) { const sp = topic(q).map(g => g[g.length - 1]).filter(w => !GENERIC.has(w)); if (sp.length === 1) G = look(sp[0]) }
+      const seenL = {}; G = G.filter(x => { const k = norm(String(typeof x.label === "function" ? x.label() : x.label).split(" — ")[0]); if (seenL[k]) return false; seenL[k] = 1; return true }).slice(0, 3) } } catch (e) { G = [] }
+    const grp = id => { try { return (window.__vxLaunch.groups().find(g => g.id === id) || {}).label || "" } catch (e) { return "" } };
+    const lab = x => typeof x.label === "function" ? x.label() : x.label;
+    G.forEach(x => { pr += `<div class="vxa-row"><div><b>${E(lab(x))}</b><small>${E([grp(x.group), x.hint].filter(Boolean).join(" · "))}</small></div><button type="button" class="btn2 sec2" data-vxa-run="${E(x.id)}">Open</button></div>` });
+    if (pr) h += sec("vxa-do", "On Vexcura", pr);
+    /* more of Vexcura's own pages */
+    const shown = new Set(G.map(x => norm(lab(x)).replace(/\s+/g, " ")));
+    const rest = R.filter((d, n) => d.k !== "q" && !(n === 0 && d.k === "lab") && !(d.k === "guide" && shown.has(norm(d.t).replace(/\s+/g, " ")))).slice(0, 5);
+    if (rest.length) h += sec("vxa-pg", "Read on Vexcura", `<ul class="vxa-list">${rest.map(d => `<li><a href="${E(safeU(d.u))}" target="_blank" rel="noopener">${E(d.t)}</a><span>${E(d.k === "lab" ? "Lab value · " + d.a : d.k === "guide" ? "Study guide" : (d.p || "Vexcura"))}</span></li>`).join("")}</ul>`);
+    /* videos */
+    const VON = on("videos"), V = VON ? vidFind(q) : [], VD = VON ? window.__vxVids35 : null; let vh = "";
+    if (V.length) vh += `<div class="vxa-vg">${V.map(v => `<button type="button" class="vxa-v" data-vxa-vid="${E(v[0])}"><span class="vxa-th"><img src="https://i.ytimg.com/vi/${E(v[0])}/mqdefault.jpg" alt="" loading="lazy" width="320" height="180"><em>${E(v[2])}</em><i>${IC.play}</i></span><b>${E(v[1])}</b><small>${E(((VD.VSRC[v[3]] || [])[0]) || "")}</small></button>`).join("")}</div>`;
+    else if (VD) vh += `<p class="vxa-note">No checked clip on this yet.</p>`;
+    if (VON && window.__vxVidx && window.__vxVidx.open) vh += `<p><button type="button" class="vxa-lk" data-vxa="vidlib">Open the video library ${IC.go}</button></p>`;
+    const vs = VON ? vsHTML(q, 4) : ""; if (vs) vh += `<h4 class="vxa-h4">More from trusted sources</h4>` + vs;
+    if (vh) h += sec("vxa-vid", "Videos", vh);
+    if (!isCase(q) && !(top && top.k === "lab") && topic(q).length && topic(q).length <= 4 && QW.indexOf(norm(q).trim().split(" ")[0]) < 0) h += sec("vxa-cs0", "", `<div class="vxa-row"><div><b>Practice case on “${E(show(q))}”</b><small>An AI-built, source-checked case that unfolds in stages. About 30 seconds to build.</small></div><button type="button" class="btn2 sec2" data-vxa-q="Build me a case study on ${E(plain(q))}">Build it</button></div>`);
+    el.innerHTML = h }
+
+  function ai(q, cx, my) { const done = h => { if (my !== S.seq) return; const c = document.getElementById("vxa-ai"); if (!c) return; c.innerHTML = h };
+    fetch(API + "ask/ai", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, pq: (cx && cx.pq) || "", pa: (cx && cx.pa) || "" }) })
+      .then(r => r.json().catch(() => ({})).then(j => ({ r, j })))
+      .then(({ r, j }) => {
+        if (j && j.found && j.answer) { let h = `<p class="vxa-k">Vexcura AI</p><p class="vxa-a">${E(j.answer)}</p>`;
+          if (j.sources && j.sources.length) h += `<p class="vxa-srcs"><b>Sources:</b> ${j.sources.map(x => aLink(x)).join(" · ")}</p>`;
+          if (j.follow && j.follow.length) h += `<p class="vxa-chips">${j.follow.map(x => `<button type="button" class="vxa-chip" data-vxa-f="${E(x)}">${E(x)}</button>`).join("")}</p>`;
+          done(h + AILAB); const c = document.getElementById("vxa-ai"); if (c && my === S.seq) c._ctx = { pq: q, pa: j.answer }; return }
+        if (j && j.note && j.answer) { done(`<p class="vxa-k">Vexcura AI</p><p class="vxa-a">${E(j.answer)}</p>`); return }
+        if (j && j.error && j.error !== "off") { done(`<p class="vxa-k">Vexcura AI</p><p class="vxa-note">${E(j.error)}</p>`); return }
+        done(`<p class="vxa-k">Vexcura AI</p><p class="vxa-note">${j && j.error === "off" ? "AI answers are turned off right now." : "No cited answer for this one yet."} The practice, videos and sources below still work.</p>`) })
+      .catch(() => done(`<p class="vxa-k">Vexcura AI</p><p class="vxa-note">AI answers can’t be reached right now. The practice, videos and sources below still work.</p>`)) }
+
+  function sources(q, my) { const put = h => { if (my !== S.seq) return; const c = document.getElementById("vxa-src"); if (c) c.innerHTML = `<h3>Trusted sources</h3>` + h };
+    fetch(API + "find?q=" + encodeURIComponent(q.slice(0, 80)), { credentials: "same-origin" }).then(r => r.json().catch(() => ({})).then(d => ({ r, d })))
+      .then(({ r, d }) => { if (!r.ok || !d || d.error || !Array.isArray(d.groups)) { put(`<p class="vxa-note">${E((d && d.error) || "Trusted-source search is unavailable right now.")}</p>`); return }
+        if (!d.groups.length) { put(`<p class="vxa-note">No trusted-source pages for “${E(q)}”. Try a simpler term, like a condition (“DKA”) or a drug name (“heparin”).</p>`); return }
+        put(d.groups.map(g => `<h4 class="vxa-h4">${E(g.name)}</h4><ul class="vxa-list">${(g.items || []).map(it => `<li><a href="${E(safeU(it.u))}" target="_blank" rel="noopener noreferrer">${E(it.t)} ${IC.ext}</a><span>${E(hostOf(it.u))}</span>${it.s ? `<p>${E(it.s)}</p>` : ""}</li>`).join("")}</ul>`).join("") + (d.partial ? `<p class="vxa-note">Some sources didn’t answer just now. Try again in a minute for more.</p>` : "") + `<p class="vxa-fine">Only vetted sources are searched, and each result opens on its own site. Nothing here is advice for a real patient.</p>`) })
+      .catch(() => put(`<p class="vxa-note">Trusted-source search is unavailable right now.</p>`)) }
+
+  /* ---------------- practice case (the home page's builder, shown here in the app) ---------------- */
+  function csNote(m) { const c = document.getElementById("vxa-ai"); if (c) c.innerHTML = `<p class="vxa-k">Vexcura AI · Practice case</p><p class="vxa-a">${E(m)}</p>` }
+  function aiCase(q, my) { S.cs = null;
+    fetch(API + "ask/ai", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q }) }).then(r => r.json().catch(() => ({})))
+      .then(j => { if (my !== S.seq || !document.getElementById("vxa-ai")) return;
+        if (j && j.kind === "case" && j.found && j.case && j.case.stages && j.case.stages.length) { S.cs = { c: j.case, src: j.sources || [], i: 0, sc: 0 }; csPaint(); return }
+        csNote(j && j.answer ? j.answer : j && j.error && j.error !== "off" ? j.error : "Vexcura couldn’t build a case on that yet. Try another topic, like sepsis, heart failure or postpartum hemorrhage.") })
+      .catch(() => { if (my === S.seq) csNote("The case builder is busy right now. Try again in a minute.") }) }
+  function csSrc(n) { let x = null; S.cs.src.forEach(s => { if (s.n === n) x = s }); if (!x) return ""; return " " + aLink({ t: "Source: " + (x.t.length > 80 ? x.t.slice(0, 77) + "…" : x.t), u: x.u, ext: x.ext }) }
+  function csPaint() { const c = document.getElementById("vxa-ai"); if (!c || !S.cs) return; const C = S.cs.c, N = C.stages.length;
+    let h = `<p class="vxa-k">Vexcura AI · Practice case</p><h4>${E(C.title)}</h4><p class="vxa-note">${E([C.setting, C.patient].filter(Boolean).join(" · "))}</p>`;
+    for (let i = 0; i <= S.cs.i && i < N; i++) { const T = C.stages[i], Q = T.q, P = T._p || [], multi = Q.type === "multi";
+      h += `<div class="vxa-st" id="vxa-st-${i}"><p class="vxa-sl">Stage ${i + 1} of ${N}${T.label ? " · " + E(String(T.label).replace(/^stage [0-9]+ *[:.–-]? */i, "")) : ""}</p><p>${E(T.story)}</p>`;
+      if (T.data && T.data.length) h += `<ul class="vxa-sd">${T.data.map(x => `<li><b>${E(x[0])}</b> ${E(x[1])}</li>`).join("")}</ul>`;
+      h += `<p class="vxa-sq">${E(Q.stem)}${multi && String(Q.stem).toLowerCase().indexOf("select all") < 0 ? " <span>Select all that apply.</span>" : ""}</p><div class="vxa-so" role="group">${Q.options.map((o, k) => { const on = P.indexOf(k) >= 0, cl = T._done ? (Q.answer.indexOf(k) >= 0 ? "ok" : on ? "bad" : "") : on ? "on" : ""; return `<button type="button" data-vxa-o="${k}" class="${cl}"${T._done ? " disabled" : ""} aria-pressed="${on}">${E(o)}</button>` }).join("")}</div>`;
+      if (!T._done) h += `<p><button type="button" class="btn2" data-vxa-cs="check"${P.length ? "" : " disabled"}>Check answer</button></p>`;
+      else { h += `<p class="vxa-why"><b>${T._ok ? "Correct." : "Not quite."}</b> ${E(String(Q.why).split("**").join("").replace(/ ?[(]sources? [0-9, and]+[)]/gi, "").replace(/ ?[(]options? [0-9, and]+[)]/gi, ""))}${csSrc(Q.src)}</p>`; if (i === S.cs.i && i < N - 1) h += `<p><button type="button" class="btn2" data-vxa-cs="next">Next stage</button></p>` }
+      h += `</div>` }
+    const last = C.stages[N - 1];
+    if (S.cs.i === N - 1 && last._done) h += `<div class="vxa-end"><p class="vxa-sc">You got ${S.cs.sc} of ${N} right.</p>${C.teach ? `<p><b>Takeaway:</b> ${E(C.teach)}</p>` : ""}<p class="vxa-btns"><button type="button" class="btn2" data-vxa-cs="again">Build another case</button>${on("ehr") ? `<button type="button" class="btn2 sec2" data-vxa-run="ehr">Chart a full case in the EHR</button>` : ""}</p></div>`;
+    h += `<p class="vxa-fine">An AI-built practice case about a made-up client, written from Vexcura’s study guides and NIH sources and checked by a second AI pass. It can still be wrong: check the linked sources. No medication doses. Not medical advice. Nothing you answer here is saved.</p>`;
+    c.innerHTML = h }
+  function csClick(b) { const C = S.cs.c, T = C.stages[S.cs.i], Q = T.q;
+    if (b.hasAttribute("data-vxa-o")) { if (T._done) return; const k = +b.getAttribute("data-vxa-o"); let P = T._p || []; if (Q.type === "multi") { const at = P.indexOf(k); if (at >= 0) P.splice(at, 1); else P.push(k) } else P = [k]; T._p = P; csPaint(); return }
+    const a = b.getAttribute("data-vxa-cs");
+    if (a === "check") { const P2 = (T._p || []).slice().sort(), A = Q.answer.slice().sort(); T._done = 1; T._ok = P2.length === A.length && P2.every((x, i) => x === A[i]); if (T._ok) S.cs.sc++; csPaint() }
+    else if (a === "next") { S.cs.i++; csPaint(); const n = document.getElementById("vxa-st-" + S.cs.i); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: "smooth", block: "start" }) }
+    else if (a === "again") { const i = document.getElementById("vxaq"); if (i) { i.value = "Build me a case study on "; i.focus() } } }
+
+  /* ---------------- voice ---------------- */
+  function mic(btn) { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return; if (S.rec) { try { S.rec.stop() } catch (e) { } return }
+    const rec = S.rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; btn.classList.add("on"); btn.setAttribute("aria-label", "Listening. Tap to stop");
+    rec.onresult = e => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; const q = document.getElementById("vxaq"); if (q) q.value = t; if (e.results[e.results.length - 1].isFinal) run(t) };
+    rec.onend = rec.onerror = () => { btn.classList.remove("on"); btn.setAttribute("aria-label", "Ask with your voice"); S.rec = null };
+    try { rec.start() } catch (e) { S.rec = null; btn.classList.remove("on") } }
+
+  /* ---------------- clicks inside the surface ---------------- */
+  document.addEventListener("submit", e => { const f = e.target; if (!f || !f.matches || !f.matches("[data-vxa-form]")) return; e.preventDefault(); run(document.getElementById("vxaq").value) });
+  document.addEventListener("click", e => { const t = e.target; if (!t || !t.closest) return; let b;
+    if ((b = t.closest("[data-vxa-set]"))) { e.preventDefault(); if (!startSet(b.getAttribute("data-vxa-set"))) { try { location.hash = "progress" } catch (x) { } } return }   /* also the "More on this topic" button on a finished set */
+    const r = root(); if (!r) return;
+    if (t === r) { close(); return }
+    if (!r.contains(t)) return;
+    if ((b = t.closest("[data-vxa]"))) { const a = b.getAttribute("data-vxa");
+      if (a === "close") { close(); return }
+      if (a === "mic") { mic(b); return }
+      if (a === "clear") { try { localStorage.removeItem(RK) } catch (x) { } const o = out(); if (o) o.innerHTML = startHTML(); return }
+      if (a === "vsmore") { const s = b.closest("section,.vxa-vs"); if (s) s.querySelectorAll(".vxa-more").forEach(x => { x.hidden = false }); b.parentElement.remove(); return }
+      if (a === "vidlib") { try { window.__vxVidx.open(plain(S.q) || S.q) } catch (x) { } return } }
+    if ((b = t.closest("[data-vxa-q]"))) { run(b.getAttribute("data-vxa-q")); return }
+    if ((b = t.closest("[data-vxa-f]"))) { const c = document.getElementById("vxa-ai"); run(b.getAttribute("data-vxa-f"), c && c._ctx); return }
+    if ((b = t.closest("[data-vxa-vid]"))) { try { window.__vxVids35.play(b.getAttribute("data-vxa-vid")) } catch (x) { } return }
+    if ((b = t.closest("[data-vxa-drill]"))) { const c = b.getAttribute("data-vxa-drill"); close(); unhash(); try { if (CATS[c]) startDrill(c) } catch (x) { } return }
+    if ((b = t.closest("[data-vxa-run]"))) { const id = b.getAttribute("data-vxa-run"); close(); if (id === "ehr") { location.hash = "ehr"; return } try { window.__vxLaunch.run(id) } catch (x) { } return }
+    if (S.cs && (b = t.closest("[data-vxa-o],[data-vxa-cs]"))) { csClick(b); return } });
+
+  /* ---------------- the search bar in the chart header opens Ask ---------------- */
+  const PH = "Ask a question or search Vexcura";
+  const hideRes = () => { const q = document.getElementById("wsq"), r = document.getElementById("wsres"); if (q) q.value = ""; if (r) { r.innerHTML = ""; r.hidden = true } };
+  document.addEventListener("keydown", e => { const t = e.target; if (!t || t.id !== "wsq" || e.key !== "Enter" || e.isComposing) return; const v = t.value.trim(); if (v.length < 2 || !SRV.me) return; e.preventDefault(); e.stopImmediatePropagation(); hideRes(); try { t.blur() } catch (x) { } open(v) }, true);
+  document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("#wsres [data-find]"); if (!b || !SRV.me) return; e.preventDefault(); e.stopImmediatePropagation(); const v = b.getAttribute("data-find") || ""; hideRes(); open(v) }, true);
+  document.addEventListener("input", e => { const t = e.target; if (!t || t.id !== "wsq") return; setTimeout(() => { const r = document.getElementById("wsres"); if (!r) return; const v = t.value.trim();
+    const b = r.querySelector(".wsfb[data-find]"); if (b && !b.classList.contains("vxa-on")) { b.classList.add("vxa-on"); b.innerHTML = `${IC.ask}<span>Ask Vexcura: <b>“${E(v)}”</b><small>Answer with sources, practice, videos and trusted sites · press Enter</small></span>` }
+    r.querySelectorAll(".vxa-inst").forEach(x => x.remove());
+    if (IX && v.length >= 2) { const top = searchIX(v)[0]; if (top && top.k === "lab" && top._ex) { r.insertAdjacentHTML("afterbegin", `<div class="vxa-inst"><b>${E(top.t)}: ${E(top.a)}</b><small>Typical adult range; follow your lab’s reference range.</small></div>`) } } }, 0) });
+  document.addEventListener("focusin", e => { if (e.target && e.target.id === "wsq") loadIX() });
+  { let pend = 0; const fix = () => { pend = 0; const q = document.getElementById("wsq"); if (q && q.placeholder !== PH) q.placeholder = PH };
+    try { new MutationObserver(() => { if (!pend) { pend = 1; requestAnimationFrame(fix) } }).observe(app, { childList: true, subtree: true }) } catch (e) { } }
+
+  /* ---------------- video library overlay (v50): trusted sources under the grid ---------------- */
+  function vidxAug(bg) { if (!VSO.length || !bg || bg.querySelector(".vxa-vs")) return; const g = bg.querySelector(".vidx-g"), i = bg.querySelector("[data-vxq]"); if (!g || !i) return;
+    const s = document.createElement("section"); s.className = "vxa-vs"; g.insertAdjacentElement("afterend", s);
+    const paint = () => { const q = i.value.trim(); const em = bg.querySelector(".vidx-empty"); if (em && q) em.innerHTML = `<b>No checked clip on “${E(show(q))}” yet</b><span>Every trusted source below has its own videos on it.</span>`; s.innerHTML = `<h3>${q ? "More on “" + E(show(q)) + "” from trusted sources" : "Every trusted source"}</h3><p class="vxa-note">${q ? "The clips above are the ones Vexcura has checked one by one. For everything else these sources have on this topic, pick a source." : "The clips above are checked one by one. Each source below has many more; type a topic to search all of them."}</p>` + vsHTML(q, 0) };
+    paint(); bg.addEventListener("input", e => { if (e.target === i) paint() }); bg.addEventListener("change", () => setTimeout(paint, 0)); bg.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-vxclr],[data-vxlen]")) setTimeout(paint, 0) }) }
+  try { new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList && n.classList.contains("vidx-bg")) vidxAug(n) }).observe(document.body, { childList: true }) } catch (e) { }
+
+  /* ---------------- styles (the app's own tokens, so every theme applies) ---------------- */
+  try { const st = document.createElement("style"); st.id = "vx80css"; st.textContent = `
+.vxa-bg{position:fixed;inset:0;z-index:180;background:rgba(20,14,8,.6);display:grid;place-items:start center;padding:24px 16px;overflow:auto}
+.vxa{background:var(--bg);color:var(--ink);width:100%;max-width:860px;border-top:4px solid var(--accent);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:var(--f-body);min-height:min(560px,80vh);padding-bottom:18px}
+.vxa-hd{display:flex;align-items:center;gap:12px;padding:16px 18px 8px}
+.vxa-hd h2{font-family:var(--f-head);font-weight:400;font-size:26px;margin:0;flex:1;line-height:1.1}
+.vxa-x{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.vxa-f{display:flex;align-items:center;gap:8px;margin:0 18px 12px;padding:6px 6px 6px 14px;border:2px solid var(--accent);border-radius:999px;background:var(--surface)}
+.vxa-fi{display:flex;color:var(--accent);flex:none}
+.vxa-f input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);padding:8px 0}
+.vxa-f input::-webkit-search-cancel-button{display:none}
+.vxa-mic{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--accent);display:grid;place-items:center;cursor:pointer}
+.vxa-mic[hidden]{display:none}
+.vxa-mic.on{background:var(--bad);color:#fff}
+.vxa-go{flex:none;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;font-size:15px;padding:10px 20px;cursor:pointer}
+#vxa-out{padding:0 18px}
+.vxa-s{margin:0 0 14px}
+.vxa-s>h3{font-family:var(--f-sub);font-style:italic;font-weight:400;color:var(--accent);font-size:18px;margin:18px 0 8px}
+.vxa-card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px}
+.vxa-card h4{font-size:19px;line-height:1.25;margin:2px 0 6px}
+.vxa-card p{margin:6px 0}
+.vxa-k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 4px}
+.vxa-a{font-size:16.5px;line-height:1.5;white-space:pre-line}
+.vxa-ans{font-weight:700;color:var(--good)}
+.vxa-note{font-size:14px;color:var(--muted);margin:6px 0}
+.vxa-fine{font-size:12.5px;color:var(--muted);line-height:1.4;margin:10px 0 0}
+.vxa-srcs{font-size:14px;line-height:1.5}
+.vxa a{color:var(--accent)}
+.vxa a svg{vertical-align:-2px}
+.vxa-wait i{font-style:normal;animation:vxa-b 1.2s infinite}
+.vxa-wait i:nth-child(2){animation-delay:.2s}
+.vxa-wait i:nth-child(3){animation-delay:.4s}
+@keyframes vxa-b{0%,60%,100%{opacity:.2}30%{opacity:1}}
+.vxa-lead{font-size:16px;line-height:1.45;margin:4px 0 12px;max-width:62ch}
+.vxa-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.vxa-chips>span{font-size:13px;color:var(--muted)}
+.vxa-chip{font:inherit;font-size:14px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}
+.vxa-chip:hover{background:var(--sunk)}
+.vxa-lk{background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--accent);text-decoration:underline;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.vxa-row{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 8px}
+.vxa-row b{display:block;font-size:15.5px}
+.vxa-row small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.vxa-row .btn2{padding:9px 16px;font-size:14.5px;cursor:pointer}
+.vxa-list{list-style:none;margin:0;padding:0}
+.vxa-list li{padding:8px 0;border-bottom:1px solid var(--line)}
+.vxa-list li>a{font-weight:600;font-size:15.5px;text-decoration:none}
+.vxa-list li>a:hover{text-decoration:underline}
+.vxa-list li>span{display:block;font-size:12.5px;color:var(--muted)}
+.vxa-list li>p{margin:2px 0 0;font-size:13.5px;color:var(--muted);line-height:1.45}
+.vxa-h4{margin:14px 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.vxa-vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:0 0 8px}
+.vxa-v{display:flex;flex-direction:column;gap:5px;text-align:left;font:inherit;padding:0 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;overflow:hidden}
+.vxa-th{position:relative;display:block;aspect-ratio:16/9;background:var(--sunk)}
+.vxa-th img{width:100%;height:100%;object-fit:cover;display:block}
+.vxa-th em{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.82);color:#fff;font-size:12px;font-weight:600;font-style:normal;padding:1px 6px;border-radius:4px}
+.vxa-th i{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.18)}
+.vxa-v b{font-weight:600;font-size:14px;line-height:1.25;padding:0 9px}
+.vxa-v small{color:var(--muted);font-size:12.5px;padding:0 9px}
+.vxa-vk{margin:12px 0 4px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.vxa-vl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.vxa-vl li[hidden],.vxa-vl[hidden],.vxa-vk[hidden]{display:none}
+.vxa-vl a{display:block;height:100%;box-sizing:border-box;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;color:var(--ink)}
+.vxa-vl a:hover{border-color:var(--accent)}
+.vxa-vl b{display:block;font-size:15px}
+.vxa-vl small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin:1px 0 4px}
+.vxa-vl span{font-size:13px;color:var(--accent);font-weight:600}
+.vxa-vs{padding:6px 18px 12px;border-top:1px solid var(--line);margin-top:4px}
+.vxa-vs>h3{font-family:var(--f-sub);font-style:italic;font-weight:400;color:var(--accent);font-size:18px;margin:12px 0 4px}
+.vxa-st{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.vxa-sl{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.vxa-sd{list-style:none;margin:8px 0;padding:8px 12px;background:var(--sunk);border-radius:6px;font-size:14.5px}
+.vxa-sq{font-weight:700}
+.vxa-sq span{font-weight:400;color:var(--muted)}
+.vxa-so{display:grid;gap:8px}
+.vxa-so button{font:inherit;font-size:15px;text-align:left;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+.vxa-so button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.vxa-so button.ok{border-color:var(--good);background:var(--good-soft)}
+.vxa-so button.bad{border-color:var(--bad);background:var(--bad-soft)}
+.vxa-why{background:var(--sunk);border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.45}
+.vxa-sc{font-family:var(--f-head);font-size:24px;margin:12px 0 4px}
+.vxa-btns{display:flex;flex-wrap:wrap;gap:8px}
+.vxa .btn2{cursor:pointer}
+.vxa .btn2:disabled{opacity:.5;cursor:default}
+#c2 #wsres .vxa-inst,#wsres .vxa-inst{margin:4px 6px 8px;padding:9px 12px;border-left:4px solid var(--accent);background:var(--sunk);border-radius:8px}
+#c2 #wsres .vxa-inst b,#wsres .vxa-inst b{display:block;font-size:16px;color:var(--ink)}
+#c2 #wsres .vxa-inst small,#wsres .vxa-inst small{display:block;color:var(--muted);font-size:12.5px}
+html:not([data-theme="hc"]) .vxa{border-radius:16px}
+html:not([data-theme="hc"]) .vxa .btn2{border-radius:999px}
+html:not([data-theme="hc"]) .vxa-card,html:not([data-theme="hc"]) .vxa-row,html:not([data-theme="hc"]) .vxa-vl a{border-radius:12px}
+@media (max-width:640px){.vxa-bg{padding:0}.vxa{max-width:none;min-height:100vh;min-height:100dvh;border-radius:0;border-top:0}.vxa-hd{position:sticky;top:0;background:var(--bg);z-index:2;padding:calc(10px + env(safe-area-inset-top)) 12px 8px}.vxa-f{margin:0 12px 10px;padding-left:12px}.vxa-f input{font-size:16px}.vxa-go{padding:10px 14px}#vxa-out{padding:0 12px}.vxa-vg{grid-template-columns:1fr 1fr;gap:10px}.vxa-vl{grid-template-columns:1fr}.vxa-vs{padding:6px 12px 12px}.vxa-x span{display:none}.vxa-x{width:40px;padding:0;justify-content:center}}
+@media (max-width:860px){#c2 #wsres .wr{grid-template-columns:24px minmax(0,1fr) auto}#c2 #wsres .wr>.btn2{grid-column:auto}#c2 #wsres .wr>.btn2~.btn2{grid-column:2/4;justify-self:start}}
+@media (prefers-reduced-motion:reduce){.vxa-wait i{animation:none}}
+`; document.head.appendChild(st) } catch (e) { }
+
+  window.__vxAsk = { version: "v80", open, close, sources: () => VSO.slice() };
+}
+/* </v80-ask-js> */
 applyPrefs();applyFont();
 renderHome();
 route();
