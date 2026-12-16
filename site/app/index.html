@@ -5961,7 +5961,7 @@ const BANK = (function(e){try{const P=">oVO^cd@ge#lJ'~wUTDiEY+LZx-K&hkt(/F0;G`N.
 let HIDQ=new Set();const CFG={c:null,bypass:false};try{const c=JSON.parse(localStorage.getItem("ns.cfg")||"null");if(c&&typeof c==="object"){CFG.c=c;HIDQ=new Set(c.hideQ||[])}}catch(e){}
 const featOn=k=>!CFG.c||!CFG.c.feat||CFG.c.feat[k]!==false;
 
-const APPV="7272b698b7cac13f07af2493188750bf3798b1f8d784374fb2cabe190a9bced4";
+const APPV="547381f8b9ac4dbb0ca29d35a2e6bc47fbe18c424f8306e9810778273a697f44";
 const CATS={
   MOC:{n:"Management of Care",lo:15,hi:21,w:18},
   SIC:{n:"Safety and Infection Prevention and Control",lo:10,hi:16,w:13},
@@ -6137,7 +6137,7 @@ function hint(t){const h=document.getElementById("hint");if(h)h.textContent=t}
 /* ---------- Home ---------- */
 /* Corporate details shown in the footer and legal pages. Only fields that are filled in are displayed. */
 const COMPANY={brand:"Vexcura",site:"Vexcura",legalName:"",address:"27 General Cleburne St., Ringgold, GA 30736",phone:"762-677-2802",email:"",state:"Georgia"};
-const EFFECTIVE="November 2, 2026";
+const EFFECTIVE="December 16, 2026";
 const CATX={
   MOC:{c:"#1d5670",d:"Coordinating care: prioritizing, delegating, legal and ethical duties, and teamwork.",t:["Prioritization","Delegation","Informed consent","Advance directives","HIPAA","Ethics"]},
   SIC:{c:"#2f5d50",d:"Keeping clients and staff safe from harm and infection.",t:["Isolation precautions","PPE order","Fall prevention","Restraints","Emergency response","Error prevention"]},
@@ -6382,7 +6382,7 @@ function legalBody(k){const o=esc(owner()),site=esc(COMPANY.site),contact=COMPAN
   <h2>10. Indemnification</h2><p>You agree to indemnify and hold harmless ${o} from claims, losses, and expenses, including reasonable attorneys' fees, arising from your misuse of the Service or your violation of these terms.</p>
   <h2>11. Changes</h2><p>We may update the Service or these terms at any time. The date below shows when they last changed. Continued use after a change means you accept the updated terms.</p>
   <h2>12. Governing law</h2><p>${law} If any part of these terms is found unenforceable, the rest remains in effect.</p>
-  <h2>13. Contact</h2><p>Questions about these terms can be sent ${contact}.</p>`,
+  ${SRV.on?`<h2>13. Videos from YouTube</h2><p>The video library and Ask Vexcura show videos from YouTube through YouTube API Services. By using those video features you also agree to be bound by the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>. Those videos belong to their publishers, not to ${o}, and nothing in section 5 claims them.</p>`:""}<h2>${SRV.on?14:13}. Contact</h2><p>Questions about these terms can be sent ${contact}.</p>`,
 copyright:`<p>Vexcura gives a great deal away for free. That only works if what we build stays ours. This policy explains what we own, what you may and may not do with it, and how we protect it. It is part of our <a href="#terms">Terms of Use</a>.</p>
   <h2>What we own</h2><p>© ${new Date().getFullYear()} ${o}. All rights reserved. Every question, answer choice, rationale, case study, bedside and megacode simulation, study guide, PDF, image, and video on ${site}, along with the site’s design, software, scoring methods, and the selection and arrangement of its content, is the property of ${o} or its licensors and is protected by U.S. and international copyright, trademark, and trade secret laws.</p>
   <h2>What you may do</h2><ul><li>Use the site for your own non-commercial study.</li><li>Print and share our free study guide PDFs, unchanged and with our name and notices intact, for personal or classroom study.</li><li>Link to any public page.</li><li>Quote a sentence or two for commentary or review, with credit and a link.</li></ul>
@@ -6400,6 +6400,7 @@ copyright:`<p>Vexcura gives a great deal away for free. That only works if what 
   <h2>Test-day mode and webcam</h2><p>If you turn on test-day mode, the integrity report (the name you type for the watermark, a session ID, and a time-stamped list of events such as leaving the window) is shared with administrators. Webcam checks run entirely on your device. No video or images are uploaded or stored, and your check-in photo is discarded when you leave the results page.</p>
   <h2>Your choices</h2><ul><li>Edit your profile or change your password from your account page.</li><li>Sign out of other devices at any time.</li><li>Delete your account from your account page. This permanently removes your profile, saved progress, and activity. A record that the account existed and was deleted stays in the security log.</li><li>Signing out removes your saved progress from that browser.</li></ul>
   <h2>Third parties</h2><p>The site runs on Cloudflare, which stores account data and keeps standard technical logs, such as IP address and time of request, under its own privacy policy. Fonts and the open-source code libraries some features use (for PDFs, barcode scanning and on-device face detection) are delivered from vexcura.com, so your browser does not contact Google Fonts, cdnjs or jsDelivr for them.</p>
+  <h2>Videos from YouTube</h2><p>The video library and Ask Vexcura list and play videos from YouTube using YouTube API Services. Our server keeps a list of public details about videos from the sources we trust (title, length, date and channel) and refreshes it at least every 30 days. Making that list sends nothing about you to YouTube, and your searches of it stay on Vexcura.</p><p>A video plays in YouTube's own player, in its privacy-enhanced mode. When you open a video, YouTube (Google) receives your IP address and details about your device, may store information on your device, and may show its own ads, as described in the <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>. Vexcura places no ads on or around these videos.</p>
   <h2>Children</h2><p>The Service is meant for nursing students and graduates. It is not directed to children under 13, and we do not knowingly collect information from them. If you believe a child under 13 has created an account, contact us and we'll delete it.</p>
   <h2>Changes and contact</h2><p>We'll update this page if our practices change. Questions or requests about your data can be sent ${contact}.</p>`:`<p>This policy explains what information the Vexcura simulator handles and how. It is operated by ${o}.</p>
   <h2>What we collect</h2><p>The simulator has no separate accounts, sign-ups, or payment forms. When you open it through a link while signed in to the platform that hosts it, your activity is reported to the site administrator under an anonymous platform ID: the days you use it, how many questions you answer, your exam summaries (item count, time used, pass likelihood, simulated result, and category scores), megacode and bedside-rounds outcomes, and test-day integrity reports. The administrator may see your platform display name next to this activity. The simulator does not collect your answers to individual questions, your email, or your check-in photo.</p>
@@ -23843,6 +23844,7 @@ const SECD = {
     ["jsDelivr", "face-api 1.7.15 (proctoring check), ZXing 0.21.3 (barcode/QR).", "Nothing; face images never leave the device. Served from vexcura.com/vendor/.", "cdn.jsdelivr.net (server side only)", "Version-pinned with SRI hashes; fixed allowlist."],
     ["Google Fonts", "Atkinson Hyperlegible, Instrument Serif, Homemade Apple, Source Serif 4, Source Sans 3.", "Nothing; fonts are served from vexcura.com/vendor/.", "fonts.googleapis.com / fonts.gstatic.com (server side only)", "Fixed allowlist."],
     ["YouTube (privacy-enhanced)", "Embedded study videos.", "Viewer IP when a video plays.", "youtube-nocookie.com", "Only when a video is opened."],
+    ["YouTube Data API (Google)", "The list of videos from the trusted sources that students can search.", "Nothing about students. Vexcura's video helper asks YouTube for public video details with Vexcura's own key.", "www.googleapis.com (server side only)", "Refreshed weekly. No view counts or other statistics are read or stored."],
     ["Have I Been Pwned (Pwned Passwords)", "Checks new passwords against known breaches.", "Only the first 5 characters of the password's SHA-1 hash. The password never leaves Vexcura.", "api.pwnedpasswords.com", "k-anonymity range search."],
     ["openFDA, NLM MedlinePlus, Europe PMC", "Medication label lookup and trusted-source search.", "The search words or barcode number only.", "U.S. FDA, U.S. NLM, EMBL-EBI", "No account data."],
     ["IndexNow", "Tells search engines about new public pages.", "Public page URLs only.", "api.indexnow.org", ""]
@@ -32365,6 +32367,171 @@ html:not([data-theme="hc"]) .vxa-card,html:not([data-theme="hc"]) .vxa-row,html:
   window.__vxAsk = { version: "v80", open, close, sources: () => VSO.slice() };
 }
 /* </v80-ask-js> */
+/* <v81-vid-js> */
+/* v81 Every video from the trusted sources, inside the app.
+   The video helper (its own worker, answering under /api/vid on this site) keeps a list of the public videos of the trusted
+   YouTube sources. This block shows that list in Ask Vexcura and in the video library, and plays a chosen video in YouTube's
+   own embedded player. Titles are shown exactly as YouTube gives them; nothing is drawn over the player.
+   When the helper is not ready or does not answer, nothing changes: the checked clips and the source links of v80 stay.
+   Not active in Homestead. The address is put together from parts so Homestead's API-path rewrite has nothing to match.
+   No cookies are sent to the helper. */
+if (window.__vxNotHS !== false && SRV.on) {
+  const API = "/" + "api/" + "vid/";
+  const E = esc;
+  const on = k => { try { return typeof featOn !== "function" || featOn(k) } catch (e) { return true } };
+  const dur = d => { d = +d || 0; const h = Math.floor(d / 3600), m = Math.floor(d % 3600 / 60), s = d % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s).padStart(2, "0") };
+  const yr = p => { const y = String(p || "").slice(0, 4); return /^(19|20)\d\d$/.test(y) ? y : "" };
+  const num = n => { try { return Number(n).toLocaleString("en-US") } catch (e) { return String(n) } };
+  const PLAY = '<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
+  const thumb = id => "https://i.ytimg.com/vi/" + encodeURIComponent(id) + "/mqdefault.jpg";
+  const watch = id => "https://www.youtube.com/watch?v=" + encodeURIComponent(id);
+
+  /* ---------------- the helper ---------------- */
+  const mem = new Map();
+  function get(path) {
+    if (mem.has(path)) return mem.get(path);
+    const p = fetch(API + path, { credentials: "omit" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    mem.set(path, p); if (mem.size > 80) mem.delete(mem.keys().next().value);
+    p.then(v => { if (!v || !v.ok || v.ready === false) mem.delete(path) });            /* only good answers are kept */
+    return p }
+  const search = (q, n, o, c) => get("search?q=" + encodeURIComponent(String(q).slice(0, 120)) + "&n=" + n + (o ? "&o=" + o : "") + (c != null ? "&c=" + c : ""));
+  const good = r => !!(r && r.ok && r.ready !== false && Array.isArray(r.items));
+  const store = new Map();                                                              /* every video shown so far, by id */
+  const chn = (r, it) => (r.ch && r.ch[it.c] && r.ch[it.c][0]) || "";
+  const keep = r => { for (const it of r.items) if (it && /^[A-Za-z0-9_-]{11}$/.test(it.id)) store.set(it.id, { it, ch: chn(r, it) }) };
+
+  /* ---------------- one card, two looks: "vxa-v" in Ask, "vidx-c" in the video library ---------------- */
+  function card(it, ch, cls) {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(it.id)) return "";
+    const y = yr(it.p), lib = cls === "vidx-c";
+    const pic = `<img src="${thumb(it.id)}" alt="" loading="lazy" width="320" height="180">`;
+    const inner = lib
+      ? `<span class="vidx-th">${pic}<em class="dur">${dur(it.d)}</em><span class="pl">${PLAY}</span></span><b>${E(it.t)}</b><small><span class="src">${E(ch)}</span>${y ? " &middot; " + y : ""}</small>`
+      : `<span class="vxa-th">${pic}<em>${dur(it.d)}</em><i>${PLAY}</i></span><b>${E(it.t)}</b><small>${E(ch)}${y ? " &middot; " + y : ""}</small>`;
+    return it.e
+      ? `<button type="button" class="${cls}" data-v81="${E(it.id)}"${lib ? ` title="${E(it.t)}"` : ""}>${inner}</button>`
+      : `<a class="${cls} v81-out" href="${watch(it.id)}" target="_blank" rel="noopener noreferrer"${lib ? ` title="${E(it.t)}"` : ""}>${inner}<small class="v81-ext">Opens on YouTube</small></a>` }
+
+  /* ---------------- the player: YouTube's own, nothing on top of it ---------------- */
+  function play(id) { const x = store.get(id); if (!x) return; const it = x.it, y = yr(it.p);
+    try { sModal(`<div class="vd-m"><div class="vd-f"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(it.id)}?rel=0&modestbranding=1" title="${E(it.t)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <h3>${E(it.t)}</h3><p class="vd-cite"><b>Source:</b> ${E(x.ch)} on YouTube${y ? ", " + y : ""}. ${dur(it.d)}. <a href="${watch(it.id)}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></p>
+      <p class="note">This video comes from a source on Vexcura's trusted list. Vexcura has not reviewed this video itself and doesn't own or control it. If something in it conflicts with a current guideline or your instructor, follow those.</p><p class="v81-cl"><button type="button" class="btn2 sec2" data-v81x>Close</button></p></div>`, "vd-wide v81-pm") } catch (e) { } }
+  document.addEventListener("click", e => { const t = e.target; if (!t || !t.closest) return;
+    if (t.closest("[data-v81x]")) { e.preventDefault(); try { sClose() } catch (x) { } return }
+    if (t.closest('[data-vxa="vidlib"]')) { fromAsk = Date.now(); return }
+    const b = t.closest("[data-v81]"); if (!b) return; e.preventDefault(); play(b.getAttribute("data-v81")) }, true);
+
+  /* Escape with a video open closes the video only, not the video library or Ask underneath it (window capture: first to hear the key) */
+  window.addEventListener("keydown", e => { if (e.key !== "Escape" || !document.querySelector(".smod-bg .vd-m")) return; e.preventDefault(); e.stopImmediatePropagation(); try { sClose() } catch (x) { } }, true);
+
+  /* ---------------- Ask Vexcura: the first few videos on the question, under the checked clips ---------------- */
+  function askPaint(sec, q) {
+    if (sec.getAttribute("data-v81s") === q || q.length < 2) return; sec.setAttribute("data-v81s", q);
+    search(q, 6, 0).then(r => { if (!sec.isConnected || sec.getAttribute("data-v81s") !== q || !good(r) || !r.items.length) return;
+      keep(r);
+      const box = document.createElement("div"); box.className = "v81-ask";
+      const all = r.plus ? num(r.total) + "+" : num(r.total);
+      box.innerHTML = `<h4 class="vxa-h4">From the trusted sources, on YouTube</h4>${r.relaxed && r.used ? `<p class="vxa-note">Showing videos on &ldquo;${E(r.used.join(" "))}&rdquo;.</p>` : ""}<div class="vxa-vg">${r.items.map(it => card(it, chn(r, it), "vxa-v")).join("")}</div><p class="vxa-fine">These play here in YouTube's player. Vexcura checks the sources, not each video.</p>`;
+      const lib = sec.querySelector('[data-vxa="vidlib"]'), at = lib ? lib.closest("p") : null;
+      if (at && at.parentElement === sec) sec.insertBefore(box, at); else sec.appendChild(box);
+      if (lib && r.total > r.items.length) { try { lib.firstChild.nodeValue = "See all " + all + " videos in the video library " } catch (e) { } }
+      const none = Array.from(sec.querySelectorAll("p.vxa-note")).find(p => /^No checked clip/.test(p.textContent)); if (none) none.hidden = true;
+      const h4 = Array.from(sec.querySelectorAll("h4.vxa-h4")).find(h => /^More from trusted sources/.test(h.textContent)); if (h4) h4.textContent = "Search each source on YouTube" }) }
+  function askWatch(bg) { const o = bg.querySelector("#vxa-out"), i = bg.querySelector("#vxaq"); if (!o || !i) return;
+    const look = () => { const s = o.querySelector("#vxa-vid"); if (s && on("videos")) askPaint(s, i.value.trim()) };
+    try { new MutationObserver(look).observe(o, { childList: true, subtree: true }) } catch (e) { } look() }
+
+  /* ---------------- video library: everything the trusted sources have, under the checked clips ---------------- */
+  const SRC = ["RegisteredNurseRN", "Level Up RN", "ICU Advantage", "Ninja Nerd", "Armando Hasudungan", "Strong Medicine", "MedCram", "Zero To Finals", "Dr Matt & Dr Mike", "Geeky Medics", "Osmosis from Elsevier", "Khan Academy Medicine", "NCSBN", "American Heart Association", "CDC", "World Health Organization", "Mayo Clinic", "Cleveland Clinic", "Johns Hopkins Medicine"];   /* the helper's fixed order of sources, with the names used on the source links */
+  let pick = "", fromAsk = 0;                                                           /* the Source menu's last choice, kept between openings as the library keeps its own */
+  function libAug(bg) {
+    if (!on("videos") || bg.querySelector(".v81-lib")) return;
+    const g = bg.querySelector(".vidx-g"), inp = bg.querySelector("[data-vxq]"), sel = bg.querySelector("[data-vxsrc]"); if (!g || !inp) return;
+    const s = document.createElement("section"); s.className = "v81-lib"; s.hidden = true; s.setAttribute("aria-live", "polite"); g.insertAdjacentElement("afterend", s);
+    let seq = 0, timer = 0, stat = null, srcs = [], cur = { q: "", src: null, items: [], ch: {}, more: false, off: 0, total: 0, plus: false, used: null, busy: false };
+    const lenF = () => { const b = bg.querySelector('[data-vxlen][aria-pressed="true"]'); return b ? b.getAttribute("data-vxlen") || "" : "" };
+    const pass = it => { const L = lenF(); return L === "short" ? it.d <= 240 : L === "med" ? it.d < 480 : true };
+    const srcNow = () => { if (!sel || !sel.value) return null; const o = sel.options[sel.selectedIndex], nm = o ? o.textContent.trim() : ""; return srcs.find(x => x.name === nm) || { i: -1, name: nm, searchable: 0 } };
+    function tidy() {                                                                   /* the words around the list, now that it holds more than the checked clips */
+      const m = bg.querySelector(".vidx-meta"); if (m && !/checked/.test(m.textContent)) m.innerHTML = m.innerHTML.replace(/\bvideos\b/, "checked clips").replace(/\bvideo\b/, "checked clip");
+      const n = bg.querySelector(".vidx-note"); if (n && !n.getAttribute("data-v81n")) { n.setAttribute("data-v81n", "1"); n.textContent = "Checked clips are 10 minutes or less, and Vexcura reviewed each one. Videos from the trusted sources are listed as their publishers posted them, at any length: Vexcura checks the sources, not each video. Videos teach concepts; your course materials and facility policies come first." }
+      const tp = bg.querySelector("[data-vxcat]"), tl = tp && tp.previousElementSibling; if (tl && tl.textContent === "Topic") tl.textContent = "Topic (checked clips)";
+      const em = g.querySelector(".vidx-empty"), eb = em && em.querySelector("b");      /* a source with no checked clip: say so, and that its videos are right below */
+      if (eb && eb.textContent === "No videos match" && cur.src && cur.items.length) em.innerHTML = "<b>No checked clip from " + E(cur.src.name) + "</b><span>Its videos from the trusted sources are below.</span>";
+      const v = bg.querySelector(".vxa-vs"); if (v) { const h = v.querySelector("h3"), p = v.querySelector("p.vxa-note"); if (h && !/^Search each/.test(h.textContent)) h.textContent = "Search each source on YouTube"; if (p && !/^Each link/.test(p.textContent)) p.textContent = "Each link opens that source's own channel on YouTube" + (inp.value.trim() ? ", searched for your topic." : ".") } }
+    function paint() {
+      const q = cur.q, S = cur.src, from = S ? E(S.name) : "the trusted sources", list = cur.items.filter(pass), all = cur.plus ? num(cur.total) + "+" : num(cur.total);
+      let h = `<h3>${q ? "Videos on &ldquo;" + E(cur.used ? cur.used.join(" ") : q) + "&rdquo; from " + from : S ? "Newest from " + from : "More from the trusted sources"}</h3>`;
+      if (q) { if (cur.total) h += `<p>${all + (cur.total === 1 ? " video" : " videos")} on YouTube. They play here in YouTube's player.</p>` }
+      else if (S) { if (S.searchable) h += `<p>${num(S.searchable) + (S.searchable === 1 ? " video" : " videos")} from this source on YouTube. Type a topic to search them. They play here in YouTube's player.</p>` }
+      else h += `<p>${stat ? num(stat.n) + " videos from " + stat.src + " sources on YouTube" + (stat.day ? ", updated " + E(stat.day) : "") + ". " : ""}Type a topic above to search all of them, or pick a source to see its newest. They play here in YouTube's player.</p>`;
+      if (list.length) h += `<div class="vidx-g v81-g">${list.map(it => card(it, (cur.ch[it.c] || [])[0] || "", "vidx-c")).join("")}</div>`;
+      else h += `<p class="v81-none">${cur.items.length ? "None of these fits the length you picked. Choose Any to see them." : S && !S.searchable ? "This source has no videos in the list right now. Choose All sources to see the others." : q ? "No video from " + from + " has these words in its title. Try fewer or different words" + (S ? ", or choose All sources." : ".") : ""}</p>`;
+      if (cur.more) h += `<p class="v81-mp"><button type="button" class="btn2 sec2" data-v81more>${cur.busy ? "Loading&hellip;" : "Show more"}</button></p>`;
+      s.innerHTML = h; s.hidden = false; tidy() }
+    function load(reset) {
+      const q = inp.value.trim(), my = ++seq;
+      if (reset) cur = { q: q.length >= 2 ? q : "", src: srcNow(), items: [], ch: {}, more: false, off: 0, total: 0, plus: false, used: null, busy: false };
+      const c = cur.src ? cur.src.i : null;
+      if (c === -1 || (!cur.q && c == null)) { paint(); return }                        /* a source the list does not hold; or nothing asked yet: the newest uploads of every source together are mostly hospital and agency news, so only the invitation is shown */
+      cur.busy = true;
+      (cur.q ? search(cur.q, 24, cur.off, c) : get("latest?n=12" + (c != null ? "&c=" + c : ""))).then(r => { if (my !== seq || !s.isConnected) return; cur.busy = false;
+        if (!good(r)) { if (!cur.items.length) s.hidden = true; else paint(); return }
+        keep(r); cur.items = cur.items.concat(r.items); Object.assign(cur.ch, r.ch || {}); cur.off += r.items.length;
+        cur.more = !!r.more && cur.off < 264; cur.total = r.total || cur.items.length; cur.plus = !!r.plus; cur.used = r.relaxed && r.used ? r.used : null;
+        paint() }) }
+    let live = false;                                                                   /* nothing is added until the helper says it has a list */
+    bg.addEventListener("input", e => { if (live && e.target === inp) { clearTimeout(timer); timer = setTimeout(() => load(true), 450) } });
+    bg.addEventListener("click", e => { const t = e.target; if (!live || !t || !t.closest) return;
+      if (t.closest("[data-v81more]")) { if (!cur.busy) { load(false); paint() } return }
+      if (t.closest("[data-vxclr]")) { clearTimeout(timer); setTimeout(() => load(true), 0); return }
+      if (t.closest("[data-vxlen]")) setTimeout(() => { if (!s.hidden) paint() }, 0) });
+    bg.addEventListener("change", e => { if (sel && e.target === sel) pick = sel.value; if (!live) return;
+      if (sel && e.target === sel) { clearTimeout(timer); load(true) } else setTimeout(() => { if (!s.hidden) tidy() }, 0) });
+    try { new MutationObserver(() => { if (!s.hidden) tidy() }).observe(bg.querySelector(".vidx-meta") || s, { childList: true }) } catch (e) { }
+    get("status").then(j => { if (!s.isConnected || !(j && j.ok && j.ready && j.searchable > 0)) return;
+      srcs = (j.sources || []).filter(x => x && x.searchable > 0).map(x => ({ i: x.i, name: SRC[x.i] || x.name || "", searchable: x.searchable })).filter(x => x.name); live = true;
+      const t = j.last_new_check || j.last_build || j.last_refresh; let day = ""; try { day = t ? new Date(t).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "" } catch (e) { }
+      stat = { n: j.searchable, src: srcs.length, day };
+      if (sel) {                                                                        /* the Source menu: every trusted source, not only the few that have checked clips */
+        const have = new Set(Array.from(sel.options).map(o => o.textContent.trim()));
+        for (const x of srcs) if (!have.has(x.name)) { const o = document.createElement("option"); o.value = "v81:" + x.i; o.textContent = x.name; sel.appendChild(o) }
+        Array.from(sel.options).slice(1).sort((a, b) => a.textContent.localeCompare(b.textContent, "en", { sensitivity: "base" })).forEach(o => sel.appendChild(o));
+        if (pick && !sel.value && Array.from(sel.options).some(o => o.value === pick)) sel.value = pick; }   /* a source chosen earlier that the menu, as first drawn, could not show */
+      if (Date.now() - fromAsk < 8000) { fromAsk = 0;                                   /* arrived from "See all N videos" in Ask: every source, every topic, any length */
+        const tp = bg.querySelector("[data-vxcat]"), any = bg.querySelector('[data-vxlen=""]');
+        if (tp && tp.value) { tp.value = ""; tp.dispatchEvent(new Event("change", { bubbles: true })) }
+        if (any && any.getAttribute("aria-pressed") !== "true") any.click();
+        if (sel && (pick || sel.value)) { sel.value = ""; sel.dispatchEvent(new Event("change", { bubbles: true })); return } }
+      load(true) }) }
+
+  try { new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) { if (n.nodeType !== 1 || !n.classList) continue;
+      if (n.classList.contains("vidx-bg")) setTimeout(() => libAug(n), 0); else if (n.classList.contains("vxa-bg")) askWatch(n) } }).observe(document.body, { childList: true }) } catch (e) { }
+
+  try { if (!document.getElementById("vx81css")) { const st = document.createElement("style"); st.id = "vx81css"; st.textContent = `
+.smod .vd-m{min-width:0}
+.smod .vd-f{width:100%;min-height:200px;max-height:calc(100vh - 76px)}
+html .smod.v81-pm h3{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
+.v81-pm .vd-cite a{color:var(--accent)}
+@media (max-width:560px){.smod.vd-wide{width:100%}.smod.v81-pm{padding:14px}html .smod.v81-pm h3{font-size:20px}}
+.v81-g .vidx-c b{-webkit-line-clamp:3}
+.v81-ask{margin:2px 0 6px}
+.v81-cl{margin:10px 0 0;text-align:right}
+a.v81-out{text-decoration:none}
+.v81-ext{font-style:italic}
+.v81-lib{border-top:1px solid var(--line);margin-top:4px;padding:4px 0 2px}
+.v81-lib>h3{font-family:var(--f-sub);font-style:italic;font-weight:400;color:var(--accent);font-size:18px;margin:12px 18px 2px}
+.v81-lib>p{margin:0 18px 8px;font-size:13px;color:var(--muted);line-height:1.4}
+.v81-lib .v81-g{flex:none}
+.v81-lib>p.v81-mp{text-align:center;margin:0 18px 14px}
+.v81-lib>p.v81-none:empty{display:none}
+@media (max-width:640px){.v81-lib>h3,.v81-lib>p{margin-left:12px;margin-right:12px}}
+`; document.head.appendChild(st) } } catch (e) { }
+
+  window.__vxVid81 = { version: "v81", search: (q, n, o) => search(q, n || 6, o || 0).then(r => { if (good(r)) keep(r); return r }), play, ready: () => get("status").then(j => !!(j && j.ok && j.ready)) };
+}
+/* </v81-vid-js> */
 applyPrefs();applyFont();
 renderHome();
 route();
